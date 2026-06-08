@@ -734,7 +734,8 @@ static const char usage[] =
 	"  -p           Select a single point.\n"
 	"  -r           Restrict selection to predefined boxes.\n"
 	"  -a w:h       Force aspect ratio.\n"
-	"  -x           Display crosshairs across active display output.\n";
+	"  -x           Display crosshairs across active display output.\n"
+	"  -C s         Set cursor shape by name.\n";
 
 uint32_t parse_color(const char *color) {
 	if (color[0] == '#') {
@@ -871,9 +872,14 @@ static bool create_cursors(struct slurp_state *state) {
 			return false;
 		}
 		struct wl_cursor *cursor =
-			wl_cursor_theme_get_cursor(output->cursor_theme, "crosshair");
+			wl_cursor_theme_get_cursor(output->cursor_theme, state->cursor_name);
 		if (cursor == NULL) {
-			// Fallback
+			// Fallback 1
+			cursor =
+				wl_cursor_theme_get_cursor(output->cursor_theme, "crosshair");
+		}
+		if (cursor == NULL) {
+			// Fallback 2
 			cursor =
 				wl_cursor_theme_get_cursor(output->cursor_theme, "left_ptr");
 		}
@@ -903,14 +909,15 @@ int main(int argc, char *argv[]) {
 		.resizing_selection = false,
 		.fixed_aspect_ratio = false,
 		.aspect_ratio = 0,
-		.font_family = FONT_FAMILY
+		.font_family = FONT_FAMILY,
+		.cursor_name = NULL
 	};
 
 	int opt;
 	char *format = "%x,%y %wx%h\n";
 	bool output_boxes = false;
 	int w, h;
-	while ((opt = getopt(argc, argv, "hdb:c:s:B:w:proa:f:F:x")) != -1) {
+	while ((opt = getopt(argc, argv, "hdb:c:s:B:w:proa:f:F:xC:")) != -1) {
 		switch (opt) {
 		case 'h':
 			printf("%s", usage);
@@ -969,6 +976,9 @@ int main(int argc, char *argv[]) {
 			break;
 		case 'x':
 			state.crosshairs = true;
+			break;
+		case 'C':
+			state.cursor_name = optarg;
 			break;
 		default:
 			printf("%s", usage);
@@ -1075,6 +1085,13 @@ int main(int argc, char *argv[]) {
 	}
 	// second roundtrip for xdg-output
 	wl_display_roundtrip(state.display);
+
+	if (state.cursor_shape_manager != NULL && state.cursor_name != NULL) {
+		// destroy cursor_shape_manager when user specified cursor by name
+		// we're going to use cursor_theme instead
+		wp_cursor_shape_manager_v1_destroy(state.cursor_shape_manager);
+		state.cursor_shape_manager = NULL;
+	}
 
 	if (!state.cursor_shape_manager && !create_cursors(&state)) {
 		return EXIT_FAILURE;

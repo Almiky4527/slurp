@@ -77,6 +77,11 @@ held, the selection is moved instead of being resized.
 	Draw fullscreen crosshairs on the display output containing the cursor until
 	a selection is started. This help aligning the origin of the selection.
 
+*-C* _name_
+	Set cursor shape by it's name. Examine your cursor theme for list of possible
+	options. Cursor names are kebab cased, so for example "cursor-name".
+	Default is "crosshair".
+
 # COLORS
 
 Colors may be specified in #RRGGBB or #RRGGBBAA format. The # is optional.

@@ -45,6 +45,7 @@ struct slurp_state {
   } colors;
 
   const char *font_family;
+  const char *cursor_name;
 
   uint32_t border_weight;
   bool display_dimensions;
